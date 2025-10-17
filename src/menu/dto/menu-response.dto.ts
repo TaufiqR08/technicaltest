@@ -1,14 +1,14 @@
 export class MenuResponseDto {
-  id: string;
-  name: string;
+  id!: string;
+  name!: string;
   description?: string;
   url?: string;
   icon?: string;
-  order: number;
-  isActive: boolean;
-  depth: number;
+  order!: number;
+  isActive!: boolean;
+  depth!: number;
   parentId?: string;
   children?: MenuResponseDto[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt!: Date;
+  updatedAt!: Date;
 }

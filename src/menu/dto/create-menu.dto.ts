@@ -10,7 +10,7 @@ import {
 export class CreateMenuDto {
   @IsString()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @IsOptional()
   @IsString()

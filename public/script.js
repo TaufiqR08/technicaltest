@@ -86,34 +86,40 @@ class MenuTreeSystem {
 
   createTreeNode(menu, level = 0) {
     const nodeDiv = document.createElement('div');
-    nodeDiv.className = 'tree-node';
+    nodeDiv.className = 'select-none';
     nodeDiv.setAttribute('data-menu-id', menu.id);
 
     const contentDiv = document.createElement('div');
-    contentDiv.className = 'tree-node-content';
-    contentDiv.style.paddingLeft = `${level * 20}px`;
+    contentDiv.className =
+      'flex items-center px-2 py-1 my-0.5 rounded cursor-pointer transition-all duration-200 text-sm hover:bg-gray-100 group tree-node-content';
+    contentDiv.style.paddingLeft = `${level * 20 + 8}px`;
 
     const hasChildren = menu.children && menu.children.length > 0;
 
+    // Create toggle button with TailwindCSS
     const toggleSpan = document.createElement('span');
-    toggleSpan.className = hasChildren
-      ? 'tree-toggle expanded'
-      : 'tree-toggle leaf';
+    toggleSpan.className =
+      'w-4 h-4 mr-1.5 flex items-center justify-center cursor-pointer flex-shrink-0 tree-toggle';
 
     if (hasChildren) {
+      toggleSpan.innerHTML =
+        '<i class="fas fa-chevron-down text-xs text-gray-500 transition-transform duration-200"></i>';
       toggleSpan.addEventListener('click', (e) => {
         e.stopPropagation();
         this.toggleNode(nodeDiv);
       });
+    } else {
+      toggleSpan.innerHTML =
+        '<span class="w-1 h-1 bg-gray-300 rounded-full"></span>';
     }
 
     const iconSpan = document.createElement('span');
-    iconSpan.className = 'tree-icon';
-    iconSpan.innerHTML = menu.icon
-      ? `<i class="${menu.icon}"></i>`
-      : '<i class="fas fa-folder"></i>';
+    iconSpan.className =
+      'w-4 h-4 mr-2 flex items-center justify-center flex-shrink-0';
+    iconSpan.innerHTML = '<i class="fas fa-folder text-xs text-gray-600"></i>';
 
     const nameSpan = document.createElement('span');
+    nameSpan.className = 'flex-1 truncate font-medium';
     nameSpan.textContent = menu.name;
 
     contentDiv.appendChild(toggleSpan);
@@ -126,7 +132,8 @@ class MenuTreeSystem {
 
     if (hasChildren) {
       const childrenDiv = document.createElement('div');
-      childrenDiv.className = 'tree-children';
+      childrenDiv.className =
+        'ml-5 pl-2 border-l border-dotted border-gray-300 transition-all duration-300 tree-children';
 
       menu.children.forEach((child) => {
         const childNode = this.createTreeNode(child, level + 1);
@@ -140,28 +147,32 @@ class MenuTreeSystem {
   }
 
   toggleNode(nodeDiv) {
-    const toggle = nodeDiv.querySelector('.tree-toggle');
+    const toggle = nodeDiv.querySelector('.tree-toggle i');
     const children = nodeDiv.querySelector('.tree-children');
 
-    if (children) {
-      const isExpanded = toggle.classList.contains('expanded');
+    if (children && toggle) {
+      const isExpanded = !children.classList.contains('hidden');
 
       if (isExpanded) {
-        toggle.classList.remove('expanded');
-        toggle.classList.add('collapsed');
+        // Collapse
+        toggle.classList.remove('fa-chevron-down');
+        toggle.classList.add('fa-chevron-right');
         children.classList.add('hidden');
       } else {
-        toggle.classList.remove('collapsed');
-        toggle.classList.add('expanded');
+        // Expand
+        toggle.classList.remove('fa-chevron-right');
+        toggle.classList.add('fa-chevron-down');
         children.classList.remove('hidden');
       }
     }
   }
 
   expandAll() {
-    const toggles = document.querySelectorAll('.tree-toggle.collapsed');
+    const toggles = document.querySelectorAll(
+      '.tree-toggle i.fa-chevron-right',
+    );
     toggles.forEach((toggle) => {
-      const nodeDiv = toggle.closest('.tree-node');
+      const nodeDiv = toggle.closest('[data-menu-id]');
       if (nodeDiv) {
         this.toggleNode(nodeDiv);
       }
@@ -169,9 +180,9 @@ class MenuTreeSystem {
   }
 
   collapseAll() {
-    const toggles = document.querySelectorAll('.tree-toggle.expanded');
+    const toggles = document.querySelectorAll('.tree-toggle i.fa-chevron-down');
     toggles.forEach((toggle) => {
-      const nodeDiv = toggle.closest('.tree-node');
+      const nodeDiv = toggle.closest('[data-menu-id]');
       if (nodeDiv) {
         this.toggleNode(nodeDiv);
       }
@@ -180,8 +191,15 @@ class MenuTreeSystem {
 
   selectMenu(menu) {
     // Remove previous selection
-    document.querySelectorAll('.tree-node-content.selected').forEach((node) => {
-      node.classList.remove('selected');
+    document.querySelectorAll('.tree-node-content').forEach((node) => {
+      node.classList.remove('bg-primary', 'text-white');
+      node.classList.add('hover:bg-gray-100');
+      // Reset icon colors
+      const icon = node.querySelector('span:nth-child(2) i');
+      if (icon) {
+        icon.classList.remove('text-white');
+        icon.classList.add('text-gray-600');
+      }
     });
 
     // Add selection to current node
@@ -189,7 +207,14 @@ class MenuTreeSystem {
       `[data-menu-id="${menu.id}"] .tree-node-content`,
     );
     if (nodeDiv) {
-      nodeDiv.classList.add('selected');
+      nodeDiv.classList.remove('hover:bg-gray-100');
+      nodeDiv.classList.add('bg-primary', 'text-white');
+      // Update icon color for selected state
+      const icon = nodeDiv.querySelector('span:nth-child(2) i');
+      if (icon) {
+        icon.classList.remove('text-gray-600');
+        icon.classList.add('text-white');
+      }
     }
 
     this.selectedMenuId = menu.id;
@@ -205,10 +230,6 @@ class MenuTreeSystem {
       : 'Root Level';
     document.getElementById('menu-name').value = menu.name;
     document.getElementById('menu-description').value = menu.description || '';
-    document.getElementById('menu-url').value = menu.url || '';
-    document.getElementById('menu-icon').value = menu.icon || '';
-    document.getElementById('menu-order').value = menu.order;
-    document.getElementById('menu-active').checked = menu.isActive;
   }
 
   getParentName(parentId) {
@@ -237,10 +258,6 @@ class MenuTreeSystem {
       : 'Root Level';
     document.getElementById('menu-name').value = '';
     document.getElementById('menu-description').value = '';
-    document.getElementById('menu-url').value = '';
-    document.getElementById('menu-icon').value = '';
-    document.getElementById('menu-order').value = '0';
-    document.getElementById('menu-active').checked = true;
   }
 
   newMenu() {
@@ -290,10 +307,6 @@ class MenuTreeSystem {
       name: document.getElementById('menu-name').value.trim(),
       description:
         document.getElementById('menu-description').value.trim() || undefined,
-      url: document.getElementById('menu-url').value.trim() || undefined,
-      icon: document.getElementById('menu-icon').value.trim() || undefined,
-      order: parseInt(document.getElementById('menu-order').value) || 0,
-      isActive: document.getElementById('menu-active').checked,
     };
 
     // Add parent ID if creating a child of selected menu
@@ -399,16 +412,24 @@ class MenuTreeSystem {
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-message').textContent = message;
     const modal = document.getElementById('modal');
+    const modalContent = modal.querySelector('div > div');
+
     modal.classList.remove('hidden');
-    modal.classList.add('flex', 'show');
+    modal.classList.add('flex');
+    modalContent.classList.add('animate-modal-fade-in');
 
     this.confirmCallback = confirmCallback;
   }
 
   closeModal() {
     const modal = document.getElementById('modal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex', 'show');
+    const modalContent = modal.querySelector('div > div');
+
+    modalContent.classList.remove('animate-modal-fade-in');
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }, 200);
     this.confirmCallback = null;
   }
 
@@ -446,14 +467,18 @@ class MenuTreeSystem {
 
     messageEl.textContent = message;
 
-    // Show toast with slide-in animation
+    // Show toast with slide-in animation using TailwindCSS
     toast.classList.remove('translate-x-full');
-    toast.classList.add('toast-enter');
+    toast.classList.add('animate-slide-in-right');
 
     // Auto-hide after 4 seconds
     setTimeout(() => {
-      toast.classList.remove('toast-enter');
-      toast.classList.add('translate-x-full');
+      toast.classList.remove('animate-slide-in-right');
+      toast.classList.add('animate-slide-out-right');
+      setTimeout(() => {
+        toast.classList.remove('animate-slide-out-right');
+        toast.classList.add('translate-x-full');
+      }, 300);
     }, 4000);
   }
 }
