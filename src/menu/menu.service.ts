@@ -69,7 +69,9 @@ export class MenuService {
 
   async findAll(): Promise<MenuResponseDto[]> {
     const trees = await this.menuTreeRepository.findTrees();
-    return trees.map((tree) => this.mapTreeToResponseDto(tree));
+    // Sort trees alphabetically by name
+    const sortedTrees = this.sortMenusByName(trees);
+    return sortedTrees.map((tree) => this.mapTreeToResponseDto(tree));
   }
 
   async findOne(id: string): Promise<MenuResponseDto> {
@@ -260,10 +262,25 @@ export class MenuService {
   private mapTreeToResponseDto(menu: Menu): MenuResponseDto {
     const dto = this.mapToResponseDto(menu);
     if (menu.children && menu.children.length > 0) {
-      dto.children = menu.children.map((child) =>
+      // Sort children alphabetically by name
+      const sortedChildren = this.sortMenusByName(menu.children);
+      dto.children = sortedChildren.map((child) =>
         this.mapTreeToResponseDto(child),
       );
     }
     return dto;
+  }
+
+  private sortMenusByName(menus: Menu[]): Menu[] {
+    return menus.sort((a, b) => {
+      // First sort by order field, then by name alphabetically
+      if (a.order !== b.order) {
+        return a.order - b.order;
+      }
+      return a.name.localeCompare(b.name, undefined, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+    });
   }
 }
